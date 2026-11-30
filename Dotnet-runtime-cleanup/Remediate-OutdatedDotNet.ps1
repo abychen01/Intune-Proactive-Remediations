@@ -16,9 +16,9 @@ try {
 
 
     Write-Output "Cleanup completed successfully."
-    exit 1
+    exit 0
 }
 catch {
     Write-Error "Failed to remediate old .NET runtimes: $_"
-    exit 0
+    exit 1
 }
