@@ -3,7 +3,7 @@ $PackagePath = "$env:LOCALAPPDATA\Packages\Microsoft.AzureVpn_8wekyb3d8bbwe"
 $ConfigFilePath = "$PackagePath\LocalState\azurevpnconfig.xml"
 
 # Replace this with a unique string from your azurevpnconfig.xml (e.g., your gateway FQDN or <name> tag)
-$ExpectedGatewayIdentifier = "azuregateway-"
+$ExpectedGatewayIdentifier = "azuregateway-1a040063-3ee1-4dbe-b6bf-56a809772e66-67089e86cd12.vpn.azure.com"
 
 # 1. Check if the Azure VPN Client app folder exists for this user
 if (-not (Test-Path -Path $PackagePath)) {
