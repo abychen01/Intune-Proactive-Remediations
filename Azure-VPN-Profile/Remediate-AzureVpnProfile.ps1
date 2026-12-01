@@ -2,8 +2,11 @@
 
 $PackageFamilyName = "Microsoft.AzureVpn_8wekyb3d8bbwe"
 $LocalStatePath = "$env:LOCALAPPDATA\Packages\$PackageFamilyName\LocalState"
-$ConfigFilePath = "$LocalStatePath\azurevpnconfig.xml"
+$ConfigFileName = "azurevpnconfig.xml"
+$ConfigFilePath = Join-Path -Path $LocalStatePath -ChildPath $ConfigFileName
 
+# Must match the <name> tag inside your XML
+$ProfileName = "VNET-HUB-AUSEAST-PROD-01"
 
 $VpnProfileXml = @'
 <AzVpnProfile xmlns:i="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://schemas.datacontract.org/2004/07/">
@@ -47,16 +50,26 @@ $VpnProfileXml = @'
 '@
 
 try {
-    # Ensure LocalState folder exists (works even if the user hasn't opened the app yet)
+    # 1. Ensure LocalState folder exists
     if (-not (Test-Path -Path $LocalStatePath)) {
         New-Item -ItemType Directory -Path $LocalStatePath -Force | Out-Null
     }
 
-    # Write the XML file using UTF-8 without BOM so the UWP app parses it cleanly
+    # 2. Write the XML file using UTF-8 without BOM
     $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     [System.IO.File]::WriteAllText($ConfigFilePath, $VpnProfileXml, $Utf8NoBom)
 
-    Write-Output "Remediation successful: Azure VPN profile written to $ConfigFilePath"
+    # 3. Trigger Azure VPN Client CLI import (-f forces overwrite if profile already exists)
+    $AzureVpnExe = "$env:LOCALAPPDATA\Microsoft\WindowsApps\azurevpn.exe"
+    if (Test-Path -Path $AzureVpnExe) {
+        Start-Process -FilePath $AzureVpnExe -ArgumentList "-i $ConfigFileName -f" -Wait -NoNewWindow
+    }
+    else {
+        # Fallback if App Execution Alias is disabled
+        Start-Process -FilePath "azurevpn.exe" -ArgumentList "-i $ConfigFileName -f" -Wait -NoNewWindow
+    }
+
+    Write-Output "Remediation successful: VPN profile '$ProfileName' imported into Azure VPN Client."
     exit 0
 }
 catch {
