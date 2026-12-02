@@ -71,9 +71,9 @@ catch {
 ### Overview Dashboard
 Tracks overall compliance, remediation counts, and daily issue remediation trends across targeted devices.
 
-![Windows Update Service Auto Heal Overview](images/intune-overview.png)
+![Windows Update Service Auto Heal Overview](images/intune-overview.png.png)
 
 ### Device Status & Output Logs
 Displays per-device execution timestamps alongside pre-remediation and post-remediation output logs confirming that non-compliant endpoints were successfully healed.
 
-![Windows Update Service Device Status](images/intune-device-status.png)
+![Windows Update Service Device Status](images/intune-device-status.png.png)
