@@ -23,36 +23,58 @@ try {
     $TempTargets = [System.Collections.Generic.List[string]]::new()
     $TempTargets.Add("$env:SystemRoot\Temp")
 
-    # Discover all user profiles from Registry (targets human user SIDs S-1-5-21-*)
-    $UserProfiles = Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\*" -ErrorAction SilentlyContinue |
-        Where-Object { $_.PSChildName -match '^S-1-5-21-' -and $_.ProfileImagePath }
+    # Also add the current process's %TEMP% directly (useful if run in user context)
+    if ($env:TEMP -and (Test-Path -LiteralPath $env:TEMP)) {
+        $TempTargets.Add($env:TEMP)
+    }
 
-    foreach ($Profile in $UserProfiles) {
-        $UserTemp = Join-Path -Path $Profile.ProfileImagePath -ChildPath "AppData\Local\Temp"
-        if (Test-Path $UserTemp) {
-            $TempTargets.Add($UserTemp)
+    # Force 64-bit Registry view so 32-bit Intune/RMM hosts don't miss ProfileList
+    $BaseKey = [Microsoft.Win32.RegistryKey]::OpenBaseKey(
+        [Microsoft.Win32.RegistryHive]::LocalMachine,
+        [Microsoft.Win32.RegistryView]::Registry64
+    )
+    $ProfileListKey = $BaseKey.OpenSubKey("SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList")
+
+    if ($ProfileListKey) {
+        foreach ($Sid in $ProfileListKey.GetSubKeyNames()) {
+            # Match Local/AD SIDs (S-1-5-21-*) AND Entra ID/Azure AD SIDs (S-1-12-1-*)
+            if ($Sid -match '^(S-1-5-21-|S-1-12-1-)') {
+                $SubKey = $ProfileListKey.OpenSubKey($Sid)
+                $RawPath = $SubKey.GetValue("ProfileImagePath")
+                if ($RawPath) {
+                    $ExpandedPath = [System.Environment]::ExpandEnvironmentVariables($RawPath)
+                    $UserTemp = Join-Path -Path $ExpandedPath -ChildPath "AppData\Local\Temp"
+                    if (Test-Path -LiteralPath $UserTemp) {
+                        $TempTargets.Add($UserTemp)
+                    }
+                }
+            }
         }
     }
 
-    # Skip files modified in the last 15 minutes so active Intune/Windows installers aren't disrupted
-    $CutoffTime = (Get-Date).AddMinutes(-15)
+    # Deduplicate target paths (case-insensitive)
+    $UniqueTargets = $TempTargets | Select-Object -Unique
 
-    foreach ($Target in $TempTargets) {
-        if (Test-Path $Target) {
-            # Remove files (including hidden/system files) individually so locked files don't halt the loop
-            Get-ChildItem -Path $Target -Recurse -File -Force -ErrorAction SilentlyContinue |
-                Where-Object { $_.LastWriteTime -lt $CutoffTime } |
+    $CutoffTime = (Get-Date).AddMinutes(-45)
+
+    foreach ($Target in $UniqueTargets) {
+        Write-Output "Processing: $Target"
+        if (Test-Path -LiteralPath $Target) {
+            Get-ChildItem -LiteralPath $Target -Recurse -File -Force -ErrorAction SilentlyContinue |
+                Where-Object { $_.LastWriteTime -lt $CutoffTime -and $_.CreationTime -lt $CutoffTime } |
                 ForEach-Object {
-                    Remove-Item -Path $_.FullName -Force -ErrorAction SilentlyContinue
+                    Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue
                 }
 
-            # Remove empty subdirectories from deepest to shallowest
-            Get-ChildItem -Path $Target -Recurse -Directory -Force -ErrorAction SilentlyContinue |
+            Get-ChildItem -LiteralPath $Target -Recurse -Directory -Force -Attributes !ReparsePoint -ErrorAction SilentlyContinue |
                 Sort-Object { $_.FullName.Length } -Descending |
                 ForEach-Object {
-                    if (-not (Get-ChildItem -Path $_.FullName -Force -ErrorAction SilentlyContinue)) {
-                        Remove-Item -Path $_.FullName -Force -ErrorAction SilentlyContinue
+                    try {
+                        if ($null -eq ([System.IO.Directory]::EnumerateFileSystemEntries($_.FullName) | Select-Object -First 1)) {
+                            Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue
+                        }
                     }
+                    catch {}
                 }
         }
     }
