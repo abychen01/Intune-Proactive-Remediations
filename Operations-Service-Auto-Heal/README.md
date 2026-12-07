@@ -4,13 +4,13 @@ A Microsoft Intune Proactive Remediation package that automatically monitors the
 
 ---
 
-## 📋 Overview
+## Overview
 
 When the Windows Update service stops or gets set to `Disabled`/`Manual`, endpoints stop receiving critical security patches and feature updates. This remediation package runs on a recurring schedule to ensure `wuauserv` remains healthy without manual IT intervention.
 
 ---
 
-## ⚙️ How It Works
+## How It Works
 
 ### 1. Detection Script (`Detect-WindowsUpdateService.ps1`)
 Checks the current status of the `wuauserv` service:
@@ -53,7 +53,7 @@ catch {
 
 ---
 
-## 🚀 Deployment Configuration (Microsoft Intune)
+## Deployment Configuration (Microsoft Intune)
 
 1. Navigate to **Microsoft Intune admin center** > **Devices** > **Scripts and remediations** > **Create**.
 2. Name the package **Windows Update Service - Auto heal**.
@@ -66,7 +66,7 @@ catch {
 
 ---
 
-## 📊 Monitoring & Results
+## Monitoring & Results
 
 ### Overview Dashboard
 Tracks overall compliance, remediation counts, and daily issue remediation trends across targeted devices.
