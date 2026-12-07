@@ -44,5 +44,14 @@ To successfully deploy this script package in the **Microsoft Intune Admin Cente
 ## How to Monitor Output
 You can read live logs and confirmation output (the strings inside `Write-Output`) using the following methods:
 
-* **In the Cloud:** Intune Admin Center > **Devices** > **Remediations** > *[Your Script Package]* > **Device status**. Scroll right to view the full text inside the **Detection output** and **Remediation output** columns.
-* **Locally (For Troubleshooting):** Open the local client log file at `C:\ProgramData\Microsoft\IntuneManagementExtension\Logs\IntuneManagementExtension.log` using a utility like CMTrace or Notepad. Search for the keyword `AgentExecutor` to view real-time text output and execution status codes.
+### 1. In the Cloud (Intune Admin Center)
+Navigate to **Devices** > **Remediations** > *[Your Script Package]*:
+
+* **Overview Dashboard:** View fleet-wide compliance trends and track how many devices triggered the storage recovery script.
+  ![Intune Remediation Overview](images/disk_cleanup-intune-overview.png)
+
+* **Device Status:** Check individual device states and scroll right to view the exact strings returned in the **Detection output** and **Remediation output** columns.
+  ![Intune Remediation Device Status](images/disk_cleanup-intune-device-status.png)
+
+### 2. Locally (For Troubleshooting)
+Open the local client log file at `C:\ProgramData\Microsoft\IntuneManagementExtension\Logs\IntuneManagementExtension.log` using a utility like CMTrace or Notepad. Search for the keyword `AgentExecutor` to view real-time text output and execution status codes.
